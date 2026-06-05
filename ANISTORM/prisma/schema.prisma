@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Anime {
+  id            String   @id @default(cuid())
+  anikotoId     String   @unique @map("anikoto_id")
+  malId         Int?     @unique @map("mal_id")
+  anilistId     Int?     @unique @map("anilist_id")
+  title         String
+  titleJapanese String?  @map("title_japanese")
+  titleEnglish  String?  @map("title_english")
+  slug          String   @unique
+  synopsis      String?  @db.Text
+  coverImage    String?  @map("cover_image")
+  bannerImage   String?  @map("banner_image")
+  status        String?
+  type          String?
+  rating        Float?
+  episodes      Int?
+  duration      String?
+  season        String?
+  year          Int?
+  genres        String[]
+  studios       String[]
+  source        String?
+  aired         String?
+  popularity    Int?
+  rank          Int?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  episodeList    Episode[]
+  watchHistories WatchHistory[]
+  bookmarks      Bookmark[]
+
+  @@index([malId])
+  @@index([anilistId])
+  @@index([slug])
+  @@index([status])
+  @@index([type])
+  @@index([year])
+  @@index([rating])
+  @@map("animes")
+}
+
+model Episode {
+  id           String   @id @default(cuid())
+  animeId      String   @map("anime_id")
+  episodeNum   Int      @map("episode_num")
+  title        String?
+  embedId      String?  @map("embed_id")
+  thumbnail    String?
+  duration     String?
+  filler       Boolean  @default(false)
+  recap        Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  anime          Anime          @relation(fields: [animeId], references: [id], onDelete: Cascade)
+  watchHistories WatchHistory[]
+
+  @@unique([animeId, episodeNum])
+  @@index([animeId])
+  @@index([embedId])
+  @@map("episodes")
+}
+
+model WatchHistory {
+  id          String   @id @default(cuid())
+  sessionId   String   @map("session_id")
+  animeId     String   @map("anime_id")
+  episodeId   String   @map("episode_id")
+  progress    Float    @default(0)
+  duration    Float    @default(0)
+  completed   Boolean  @default(false)
+  watchedAt   DateTime @default(now()) @map("watched_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  anime   Anime   @relation(fields: [animeId], references: [id], onDelete: Cascade)
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, animeId, episodeId])
+  @@index([sessionId])
+  @@index([animeId])
+  @@index([watchedAt])
+  @@map("watch_histories")
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  sessionId String   @map("session_id")
+  animeId   String   @map("anime_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  anime Anime @relation(fields: [animeId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, animeId])
+  @@index([sessionId])
+  @@map("bookmarks")
+}
+
+model CacheEntry {
+  key       String   @id
+  value     String   @db.Text
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("cache_entries")
+}
